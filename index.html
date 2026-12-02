@@ -73,6 +73,12 @@ ul.inf{margin:8px 0 0;padding-left:18px}ul.inf li{margin:6px 0}
 .opt{display:block;width:100%;text-align:left;background:#fff;color:var(--txt);border:1.5px solid #c9d3e0;border-radius:12px;padding:12px 14px;font-size:15px;margin:8px 0;cursor:pointer}
 .opt.ok{background:#e3f4ea;border-color:#2e9e5b}
 .opt.ko{background:#fdecec;border-color:#c62828}
+.games{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.gcard{background:#fff;border:1.5px solid var(--line);border-radius:16px;padding:14px 12px;text-align:left;cursor:pointer;box-shadow:0 2px 10px rgba(15,37,64,.07);color:var(--txt)}
+.gcard:last-child{grid-column:1/-1}
+.gcard .ge{font-size:28px}
+.gcard .gt2{font-weight:800;color:var(--g1);margin-top:4px}
+.gcard .gs{font-size:12px;color:var(--sub);margin-top:2px}
 .arow{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line)}
 .arow b{color:var(--g1)}
 .hide{display:none!important}
@@ -133,7 +139,6 @@ ul.inf{margin:8px 0 0;padding-left:18px}ul.inf li{margin:6px 0}
     <button data-v="infos">ℹ️ Informations sur l’investissement</button>
     <button data-v="cartes">💳 Cartes disponibles</button>
     <button data-v="simu">🧮 Simulateur en FCFA</button>
-    <button data-v="quiz">🎮 Quiz d’économie</button>
     <button data-v="retrait">💸 Retrait</button>
     <button data-v="histo">🧾 Historique du retrait</button>
     <button data-v="admin" id="admBtn" class="hide">🛡️ Administration</button>
@@ -150,11 +155,12 @@ ul.inf{margin:8px 0 0;padding-left:18px}ul.inf li{margin:6px 0}
         </div>
         <div class="solde" id="hSolde">0 FCFA</div>
       </div>
-      <div class="card" style="margin-top:14px">
-        <div class="row"><span>Points du quiz</span><b id="pts" style="font-size:20px;color:var(--g1)">0</b></div>
-        <button class="btn green" id="goQuiz" style="max-width:none;margin-top:12px">🎮 Jouer au quiz d’économie</button>
-        <p class="sub" style="margin:10px 0 0">Les points sont fictifs : ils n’ajoutent pas d’argent au solde.</p>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:20px">
+        <h3 class="gt" style="margin:0">Jeux</h3>
+        <span style="font-size:14px;color:var(--sub)">Points : <b id="pts" style="color:var(--g1)">100</b></span>
       </div>
+      <div class="games" id="gamesGrid" style="margin-top:10px"></div>
+      <p class="sub" style="margin:10px 0 0">Les jeux utilisent des points ou des FCFA d’exercice fictifs. Ils n’ajoutent jamais d’argent au solde.</p>
       <div class="note">Projet de classe : solde fictif (simulation), aucun argent réel.</div>
     </section>
 
@@ -230,10 +236,10 @@ ul.inf{margin:8px 0 0;padding-left:18px}ul.inf li{margin:6px 0}
       </div>
     </section>
 
-    <section id="v-quiz" class="hide">
-      <h2 class="vt">Quiz d’économie</h2>
-      <p class="sub">Chaque bonne réponse = 10 points. Les points sont fictifs : ils n’ajoutent pas d’argent au solde.</p>
-      <div class="card" id="qBox"></div>
+    <section id="v-game" class="hide">
+      <button class="lnk" id="gBack" style="margin:0 0 6px">← Retour aux jeux</button>
+      <h2 class="vt" id="gTitle"></h2>
+      <div class="card" id="gBox"></div>
     </section>
 
     <section id="v-retrait" class="hide">
@@ -327,10 +333,10 @@ function showHome(d){
 }
 
 /* Menu et pages */
-const VUES=["home","infos","cartes","simu","quiz","retrait","histo","admin"];
+const VUES=["home","infos","cartes","simu","game","retrait","histo","admin"];
 function openMenu(){$("drawer").classList.add("open");$("ov").classList.remove("hide")}
 function closeMenu(){$("drawer").classList.remove("open");$("ov").classList.add("hide")}
-function view(v){VUES.forEach(x=>$("v-"+x).classList.toggle("hide",x!==v));closeMenu();window.scrollTo(0,0);if(v==="admin")loadAdmin();if(v==="home")paintPts();if(v==="quiz"){qi=0;run=0;showQ()}}
+function view(v){VUES.forEach(x=>$("v-"+x).classList.toggle("hide",x!==v));closeMenu();window.scrollTo(0,0);if(v==="admin")loadAdmin();if(v==="home")paintPts()}
 $("menuBtn").onclick=openMenu;
 $("ov").onclick=closeMenu;
 document.querySelectorAll("#drawer button[data-v]").forEach(b=>b.onclick=()=>view(b.dataset.v));
@@ -400,43 +406,175 @@ $("oGo").onclick=()=>{
   rows($("oOut"),out);
 };
 
-/* Quiz d'économie (points fictifs, pas d'argent) */
-const QZ=[
-  ["Qu’est-ce que l’inflation ?",["Une hausse générale et durable des prix","Une baisse des impôts","Une augmentation des salaires uniquement"],0],
-  ["Une offre promet 1 000 % de gain en une heure. C’est probablement :",["Un placement très sûr","Une arnaque","Un produit de banque"],1],
-  ["Diversifier ses placements permet de :",["Gagner à coup sûr","Réduire le risque","Payer moins d’impôts"],1],
-  ["Le rendement d’un placement, c’est :",["Le gain par rapport au capital investi","Le prix de la carte bancaire","Le nombre de clients"],0],
-  ["Un bilan comptable montre :",["Les ventes du mois seulement","Ce que l’entreprise possède et ce qu’elle doit","Le salaire du directeur"],1]
+/* Jeux : points ou FCFA d'exercice fictifs, jamais ajoutés au solde */
+let pts=100;
+try{const v=parseInt(localStorage.getItem("pts2"),10);if(!isNaN(v))pts=v}catch(e){}
+function paintPts(){const e=$("pts");if(e)e.textContent=pts}
+function setPts(n){pts=Math.max(0,n);try{localStorage.setItem("pts2",String(pts))}catch(e){}paintPts()}
+const h=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e};
+const btn=(t,f)=>{const b=h("button","btn green",t);b.style.maxWidth="none";b.onclick=f;return b};
+const clear=b=>{b.textContent="";return b};
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const ri=(a,b)=>Math.floor(rnd(a,b+1));
+const G={};
+const GAMES=[
+  ["roulette","🎡","Roulette","Probabilités · points"],
+  ["cartes","🃏","Jeu de cartes : 21","Points"],
+  ["calcul","➗","Jeu de calcul","Calcul mental · points"],
+  ["trading","📈","Trading simulé","FCFA d’exercice"],
+  ["portefeuille","📊","Trading : diversification","FCFA d’exercice"]
 ];
-let qi=0,run=0,pts=0;
-try{pts=parseInt(localStorage.getItem("pts"),10)||0}catch(e){}
-function paintPts(){$("pts").textContent=pts}
-function showQ(){
-  const box=$("qBox");box.textContent="";
-  if(qi>=QZ.length){
-    const t=document.createElement("div");t.className="big";t.textContent=run+" / "+QZ.length*10;box.appendChild(t);
-    const m=document.createElement("p");m.textContent="Quiz terminé. Total de tes points : "+pts+".";box.appendChild(m);
-    const r=document.createElement("button");r.className="btn green";r.style.maxWidth="none";r.textContent="Rejouer";r.onclick=()=>{qi=0;run=0;showQ()};box.appendChild(r);
-    return;
+GAMES.forEach(g=>{
+  const b=h("button","gcard");
+  b.appendChild(h("div","ge",g[1]));b.appendChild(h("div","gt2",g[2]));b.appendChild(h("div","gs",g[3]));
+  b.onclick=()=>openGame(g[0],g[2]);$("gamesGrid").appendChild(b);
+});
+$("gBack").onclick=()=>view("home");
+function openGame(id,title){$("gTitle").textContent=title;G[id](clear($("gBox")));view("game")}
+
+/* 1. Roulette (probabilités) */
+const ROUGES=[1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34,36];
+G.roulette=box=>{
+  box.appendChild(h("p","sub","Mise : 10 points par tour. Rouge ou Noir : gain de 1 contre 1. Vert (0) : gain de 35 contre 1."));
+  const res=h("div","big","🎡");res.style.textAlign="center";box.appendChild(res);
+  const msg=h("p","","Choisis une couleur.");box.appendChild(msg);
+  let n=0,w=0,l=0;
+  const st=h("p","sub","Tours joués : 0 · gagnés : 0 · perdus : 0");
+  const play=c=>{
+    if(pts<10){msg.textContent="Plus assez de points.";box.appendChild(btn("Recharger à 100 points",()=>{setPts(100);G.roulette(clear(box))}));return}
+    const x=ri(0,36),col=x===0?"vert":ROUGES.includes(x)?"rouge":"noir";
+    res.textContent=x+" "+(col==="vert"?"🟢":col==="rouge"?"🔴":"⚫");
+    n++;
+    if(col===c){const g=c==="vert"?350:10;setPts(pts+g);w++;msg.textContent="Gagné ! +"+g+" points"}
+    else{setPts(pts-10);l++;msg.textContent="Perdu. −10 points"}
+    st.textContent="Tours joués : "+n+" · gagnés : "+w+" · perdus : "+l;
+  };
+  [["🔴 Rouge","rouge"],["⚫ Noir","noir"],["🟢 Vert (0)","vert"]].forEach(a=>box.appendChild(btn(a[0],()=>play(a[1]))));
+  box.appendChild(st);
+  box.appendChild(h("div","warn","Probabilité de gagner sur Rouge : 18/37 = 48,6 %. En moyenne, tu perds 2,7 % de ta mise à chaque tour : c’est « l’avantage de la maison ». Sur la durée, le joueur est perdant."));
+};
+
+/* 2. Jeu de cartes : 21 */
+const card=()=>({r:1+Math.floor(Math.random()*13),s:"♠♥♦♣"[Math.floor(Math.random()*4)]});
+const nm=r=>r===1?"A":r===11?"J":r===12?"Q":r===13?"K":String(r);
+const tot=hd=>{let t=0,a=0;hd.forEach(c=>{t+=c.r>10?10:c.r;if(c.r===1)a++});while(a>0&&t+10<=21){t+=10;a--}return t};
+const txtH=hd=>hd.map(c=>nm(c.r)+c.s).join(" ");
+G.cartes=box=>{
+  box.appendChild(h("p","sub","Mise : 10 points. Approche 21 sans dépasser. Le croupier tire jusqu’à 17."));
+  const dh=h("p","");const ph=h("p","");const msg=h("p","sub");const act=h("div","");
+  [dh,ph,msg,act].forEach(e=>box.appendChild(e));
+  let P=[],D=[],over=true;
+  const show=rev=>{dh.textContent="Croupier : "+(rev?txtH(D)+" = "+tot(D):nm(D[0].r)+D[0].s+" ?");ph.textContent="Toi : "+txtH(P)+" = "+tot(P)};
+  function draw(){
+    act.textContent="";
+    if(over){act.appendChild(btn("Nouvelle partie",newGame));return}
+    act.appendChild(btn("Tirer",()=>{P.push(card());show(false);if(tot(P)>21)finish();else draw()}));
+    act.appendChild(btn("Rester",finish));
   }
-  const q=QZ[qi];
-  const h=document.createElement("div");h.className="hello";h.textContent="Question "+(qi+1)+" / "+QZ.length;box.appendChild(h);
-  const t=document.createElement("p");t.style.cssText="font-weight:700;font-size:17px;margin:6px 0 10px";t.textContent=q[0];box.appendChild(t);
-  const fb=document.createElement("p");fb.className="sub";
-  const btns=q[1].map((o,i)=>{
-    const b=document.createElement("button");b.className="opt";b.textContent=o;
-    b.onclick=()=>{
-      btns.forEach((x,j)=>{x.disabled=true;if(j===q[2])x.classList.add("ok")});
-      if(i===q[2]){run+=10;pts+=10;try{localStorage.setItem("pts",String(pts))}catch(e){}fb.textContent="Bonne réponse ! +10 points";}
-      else{b.classList.add("ko");fb.textContent="Mauvaise réponse. La bonne réponse est en vert.";}
-      const n=document.createElement("button");n.className="btn green";n.style.maxWidth="none";n.textContent=qi+1>=QZ.length?"Voir le résultat":"Question suivante";
-      n.onclick=()=>{qi++;showQ()};box.appendChild(n);
-    };
-    box.appendChild(b);return b;
+  function newGame(){
+    if(pts<10){msg.textContent="Plus assez de points.";act.textContent="";act.appendChild(btn("Recharger à 100 points",()=>{setPts(100);newGame()}));return}
+    P=[card(),card()];D=[card(),card()];over=false;msg.textContent="À toi de jouer.";show(false);draw();
+  }
+  function finish(){
+    over=true;
+    while(tot(P)<=21&&tot(D)<17)D.push(card());
+    const p=tot(P),d=tot(D);let r;
+    if(p>21){r=-10;msg.textContent="Tu dépasses 21 : perdu. −10 points"}
+    else if(d>21||p>d){r=10;msg.textContent="Gagné ! +10 points"}
+    else if(p===d){r=0;msg.textContent="Égalité : tes points ne changent pas."}
+    else{r=-10;msg.textContent="Le croupier gagne. −10 points"}
+    setPts(pts+r);show(true);draw();
+  }
+  newGame();
+};
+
+/* 3. Jeu de calcul */
+G.calcul=box=>{
+  const N=8;let i=0,sc=0;
+  const mk=()=>{
+    const t=ri(0,4);
+    if(t===0){const a=ri(12,99),b=ri(12,99);return [a+" + "+b+" = ?",a+b]}
+    if(t===1){const a=ri(50,150),b=ri(10,49);return [a+" − "+b+" = ?",a-b]}
+    if(t===2){const a=ri(3,12),b=ri(3,12);return [a+" × "+b+" = ?",a*b]}
+    if(t===3){const p=[5,10,20,25][ri(0,3)],m=[20000,40000,50000,100000][ri(0,3)];return [p+" % de "+F(m)+" = ? (en FCFA)",m*p/100]}
+    const m=[10000,20000,50000][ri(0,2)],r=[2,5,10][ri(0,2)];return ["Intérêts simples sur "+F(m)+" à "+r+" % pendant 1 an = ? (en FCFA)",m*r/100];
+  };
+  function next(){
+    clear(box);
+    if(i>=N){box.appendChild(h("div","big",sc+" / "+N));box.appendChild(h("p","","Calculs réussis : "+sc+" sur "+N+"."));box.appendChild(btn("Rejouer",()=>{i=0;sc=0;next()}));return}
+    const q=mk();
+    box.appendChild(h("div","hello","Question "+(i+1)+" / "+N+" · bonne réponse = +10 points"));
+    const t=h("p","",q[0]);t.style.cssText="font-weight:700;font-size:17px;margin:8px 0";box.appendChild(t);
+    const inp=h("input");inp.type="number";inp.inputMode="decimal";inp.placeholder="Ta réponse";box.appendChild(inp);
+    const fb=h("p","sub","");
+    const ok=btn("Valider",()=>{
+      const v=parseFloat(inp.value);ok.disabled=true;
+      if(v===q[1]){sc++;setPts(pts+10);fb.textContent="Bonne réponse ! +10 points"}
+      else fb.textContent="Raté. La bonne réponse est "+q[1].toLocaleString("fr-FR")+".";
+      box.appendChild(btn("Suivant",()=>{i++;next()}));
+    });
+    ok.style.marginTop="12px";box.appendChild(ok);box.appendChild(fb);
+  }
+  next();
+};
+
+/* 4. Trading simulé (FCFA d'exercice) */
+G.trading=box=>{
+  const T=15,K0=100000;let cash=K0,u=0,price=1000,t=0;const hist=[price];
+  box.appendChild(h("p","sub","Tu disposes de "+F(K0)+" d’exercice (fictifs). Achète, vends ou attends pendant "+T+" tours : le prix varie au hasard."));
+  const chart=h("div"),info=h("p"),msg=h("p","sub"),act=h("div");
+  [chart,info,msg,act].forEach(e=>box.appendChild(e));
+  const wealth=()=>cash+u*price;
+  const spark=()=>{
+    const mn=Math.min(...hist),mx=Math.max(...hist),sp=mx-mn||1;
+    const pl=hist.map((v,i)=>(i/T*300).toFixed(1)+","+(76-(v-mn)/sp*68).toFixed(1)).join(" ");
+    chart.innerHTML='<svg viewBox="0 0 300 80" width="100%"><polyline fill="none" stroke="#1f5fa8" stroke-width="2.5" points="'+pl+'"/></svg>';
+  };
+  function paint(){
+    spark();
+    info.textContent="Tour "+t+" / "+T+" · Prix : "+F(price)+" · Liquidités : "+F(cash)+" · Titres : "+u.toFixed(2).replace(".",",")+" · Valeur totale : "+F(wealth());
+    act.textContent="";
+    if(t>=T){
+      const g=wealth()-K0;
+      msg.textContent=(g>=0?"Résultat : gain de ":"Résultat : perte de ")+F(Math.abs(g))+" ("+(g/K0*100).toFixed(1).replace(".",",")+" %). Le marché est aléatoire : un résultat passé ne prédit pas le suivant.";
+      act.appendChild(btn("Rejouer",()=>G.trading(clear(box))));return;
+    }
+    act.appendChild(btn("Acheter (tout)",()=>step("buy")));
+    act.appendChild(btn("Vendre (tout)",()=>step("sell")));
+    act.appendChild(btn("Attendre",()=>step("wait")));
+  }
+  function step(a){
+    if(a==="buy"&&cash>0){u+=cash/price;cash=0}
+    if(a==="sell"&&u>0){cash+=u*price;u=0}
+    price=Math.max(100,price*(1+rnd(-0.08,0.08)));t++;hist.push(price);
+    msg.textContent="Le prix devient "+F(price);paint();
+  }
+  paint();
+};
+
+/* 5. Trading : diversification (FCFA d'exercice) */
+G.portefeuille=box=>{
+  const K0=100000;
+  box.appendChild(h("p","sub","Répartis "+F(K0)+" d’exercice (fictifs) entre 3 placements, puis simule 5 ans. Les résultats sont aléatoires."));
+  const A=[["Épargne (risque faible)",2,2],["Commerce local (risque moyen)",-5,10],["Cacao / actions (risque élevé)",-30,40]];
+  const ins=A.map((a,i)=>{
+    box.appendChild(h("label","",a[0]+" : rendement annuel entre "+a[1]+" % et "+a[2]+" % · part placée (%)"));
+    const x=h("input");x.type="number";x.inputMode="decimal";x.value=[40,30,30][i];box.appendChild(x);return x;
   });
-  box.appendChild(fb);
-}
-$("goQuiz").onclick=()=>view("quiz");
+  const out=h("div");
+  const go=btn("Simuler 5 ans",()=>{
+    const w=ins.map(x=>parseFloat(x.value)||0),sm=w[0]+w[1]+w[2];
+    if(Math.abs(sm-100)>0.01){rows(out,[["!","Le total doit faire 100 % (actuellement "+sm+" %)."]]);return}
+    let v=w.map(x=>K0*x/100);const list=[];
+    for(let y=1;y<=5;y++){v=v.map((x,i)=>x*(1+rnd(A[i][1],A[i][2])/100));list.push(["Année "+y,F(v[0]+v[1]+v[2])])}
+    const tt=v[0]+v[1]+v[2],g=tt-K0;
+    list.push(["Résultat final",F(tt)]);
+    list.push(["Gain / perte",(g>=0?"+":"−")+F(Math.abs(g))]);
+    list.push(["!","Relance la simulation : le résultat change à chaque fois. Plus la part à risque élevé est grande, plus les écarts sont importants. Diversifier réduit le risque."]);
+    rows(out,list);
+  });
+  go.style.marginTop="14px";box.appendChild(go);out.style.marginTop="10px";box.appendChild(out);
+};
 
 /* Administration : nombre d'utilisateurs (réservé à l'administrateur par les règles Firebase) */
 async function loadAdmin(){
