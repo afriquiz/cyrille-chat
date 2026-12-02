@@ -66,6 +66,13 @@ h3.gt{margin:18px 0 10px;color:var(--g2);font-size:15px;text-transform:uppercase
 ul.inf{margin:8px 0 0;padding-left:18px}ul.inf li{margin:6px 0}
 .warn{background:#eef3fb;border-left:4px solid var(--g2);border-radius:10px;padding:12px 14px;margin-top:14px;font-size:14px;color:var(--txt)}
 .empty{text-align:center;color:var(--sub);padding:18px 8px}
+.alert{background:#fdecec;border:1.5px solid #e4a1a1;border-left:6px solid #c62828;border-radius:14px;padding:14px 16px;margin:6px 0 4px;color:#4a1414;font-size:14px}
+.alert p{margin:8px 0}
+.alert .tag{display:inline-block;background:#c62828;color:#fff;border-radius:6px;padding:3px 8px;font-size:12px;font-weight:800;letter-spacing:.5px}
+.scn{padding:0 16px 14px;color:var(--sub);font-size:13px}
+.opt{display:block;width:100%;text-align:left;background:#fff;color:var(--txt);border:1.5px solid #c9d3e0;border-radius:12px;padding:12px 14px;font-size:15px;margin:8px 0;cursor:pointer}
+.opt.ok{background:#e3f4ea;border-color:#2e9e5b}
+.opt.ko{background:#fdecec;border-color:#c62828}
 .arow{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line)}
 .arow b{color:var(--g1)}
 .hide{display:none!important}
@@ -125,6 +132,8 @@ ul.inf{margin:8px 0 0;padding-left:18px}ul.inf li{margin:6px 0}
     <button data-v="home">🏠 Accueil</button>
     <button data-v="infos">ℹ️ Informations sur l’investissement</button>
     <button data-v="cartes">💳 Cartes disponibles</button>
+    <button data-v="simu">🧮 Simulateur en FCFA</button>
+    <button data-v="quiz">🎮 Quiz d’économie</button>
     <button data-v="retrait">💸 Retrait</button>
     <button data-v="histo">🧾 Historique du retrait</button>
     <button data-v="admin" id="admBtn" class="hide">🛡️ Administration</button>
@@ -140,6 +149,11 @@ ul.inf{margin:8px 0 0;padding-left:18px}ul.inf li{margin:6px 0}
           <button id="eye" aria-label="Afficher ou masquer le solde" title="Afficher / masquer"></button>
         </div>
         <div class="solde" id="hSolde">0 FCFA</div>
+      </div>
+      <div class="card" style="margin-top:14px">
+        <div class="row"><span>Points du quiz</span><b id="pts" style="font-size:20px;color:var(--g1)">0</b></div>
+        <button class="btn green" id="goQuiz" style="max-width:none;margin-top:12px">🎮 Jouer au quiz d’économie</button>
+        <p class="sub" style="margin:10px 0 0">Les points sont fictifs : ils n’ajoutent pas d’argent au solde.</p>
       </div>
       <div class="note">Projet de classe : solde fictif (simulation), aucun argent réel.</div>
     </section>
@@ -166,12 +180,60 @@ ul.inf{margin:8px 0 0;padding-left:18px}ul.inf li{margin:6px 0}
 
     <section id="v-cartes" class="hide">
       <h2 class="vt">Cartes disponibles</h2>
-      <p class="sub">Cartes inventées pour l’exercice d’économie. Prix fictifs.</p>
-      <h3 class="gt">Cartes de base</h3>
+      <p class="sub">5 cartes inventées pour l’exercice. Prix et scénarios fictifs.</p>
+      <div class="alert">
+        <span class="tag">ÉTUDE DE CAS</span>
+        <p style="margin-top:10px"><b>Offre suspecte :</b> « Investissement de 25 000 FCFA pour un retour de 295 000 FCFA en 1 h ».</p>
+        <p>Rendement annoncé : <b>1 080 % en 1 heure</b>. Aucun placement réel n’offre cela.</p>
+        <p style="margin-bottom:4px"><b>Signaux d’alerte :</b></p>
+        <ul class="inf" style="margin-top:0">
+          <li>rendement impossible et sans lien avec l’économie réelle ;</li>
+          <li>délai extrêmement court ;</li>
+          <li>aucune mention du risque de perte ;</li>
+          <li>pression pour décider vite.</li>
+        </ul>
+        <p style="margin-bottom:0"><b>Exemple d’arnaque : ne jamais investir dans ce type d’offre.</b></p>
+      </div>
+      <h3 class="gt">Les 5 cartes de l’exercice</h3>
       <div class="grid" id="listBase"></div>
-      <h3 class="gt">Cartes VP</h3>
-      <div class="grid" id="listVip"></div>
-      <div class="note">Cartes et prix fictifs : aucun paiement n’est possible sur ce site.</div>
+      <div class="note">Cartes, prix et hypothèses fictifs : rien n’est garanti et aucun paiement n’est possible sur ce site.</div>
+    </section>
+
+    <section id="v-simu" class="hide">
+      <h2 class="vt">Simulateur en FCFA</h2>
+      <p class="sub">Outil de calcul pour l’exercice. Valeurs fictives : rien n’est ajouté au solde.</p>
+      <div class="card">
+        <h3 class="gt" style="margin-top:0">1. Valeur future d’un placement</h3>
+        <label for="sCard">Carte (préremplit les champs)</label>
+        <select id="sCard"></select>
+        <label for="sC">Capital (FCFA)</label>
+        <input id="sC" type="number" inputmode="decimal" value="25000">
+        <div class="two">
+          <div><label for="sT">Taux annuel (%)</label><input id="sT" type="number" inputmode="decimal" value="5"></div>
+          <div><label for="sN">Durée (années)</label><input id="sN" type="number" inputmode="decimal" value="1"></div>
+        </div>
+        <label for="sType">Type d’intérêts</label>
+        <select id="sType"><option value="simple">Simples</option><option value="compose">Composés</option></select>
+        <button class="btn green" id="sGo" style="max-width:none;margin-top:14px">Calculer</button>
+        <div id="sOut" style="margin-top:10px"></div>
+      </div>
+      <div class="card" style="margin-top:14px">
+        <h3 class="gt" style="margin-top:0">2. Tester une offre</h3>
+        <label for="oM">Mise (FCFA)</label>
+        <input id="oM" type="number" inputmode="decimal" value="25000">
+        <label for="oR">Retour annoncé (FCFA)</label>
+        <input id="oR" type="number" inputmode="decimal" value="295000">
+        <label for="oH">Durée (heures)</label>
+        <input id="oH" type="number" inputmode="decimal" value="1">
+        <button class="btn green" id="oGo" style="max-width:none;margin-top:14px">Analyser l’offre</button>
+        <div id="oOut" style="margin-top:10px"></div>
+      </div>
+    </section>
+
+    <section id="v-quiz" class="hide">
+      <h2 class="vt">Quiz d’économie</h2>
+      <p class="sub">Chaque bonne réponse = 10 points. Les points sont fictifs : ils n’ajoutent pas d’argent au solde.</p>
+      <div class="card" id="qBox"></div>
     </section>
 
     <section id="v-retrait" class="hide">
@@ -265,10 +327,10 @@ function showHome(d){
 }
 
 /* Menu et pages */
-const VUES=["home","infos","cartes","retrait","histo","admin"];
+const VUES=["home","infos","cartes","simu","quiz","retrait","histo","admin"];
 function openMenu(){$("drawer").classList.add("open");$("ov").classList.remove("hide")}
 function closeMenu(){$("drawer").classList.remove("open");$("ov").classList.add("hide")}
-function view(v){VUES.forEach(x=>$("v-"+x).classList.toggle("hide",x!==v));closeMenu();window.scrollTo(0,0);if(v==="admin")loadAdmin()}
+function view(v){VUES.forEach(x=>$("v-"+x).classList.toggle("hide",x!==v));closeMenu();window.scrollTo(0,0);if(v==="admin")loadAdmin();if(v==="home")paintPts();if(v==="quiz"){qi=0;run=0;showQ()}}
 $("menuBtn").onclick=openMenu;
 $("ov").onclick=closeMenu;
 document.querySelectorAll("#drawer button[data-v]").forEach(b=>b.onclick=()=>view(b.dataset.v));
@@ -291,25 +353,90 @@ function art(c1,c2,pat,name,n){
   const g="g"+n;
   return '<svg viewBox="0 0 300 180" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="'+name+'"><defs><linearGradient id="'+g+'" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="'+c1+'"/><stop offset="1" stop-color="'+c2+'"/></linearGradient></defs><rect width="300" height="180" fill="url(#'+g+')"/>'+PAT[pat]+'<rect x="24" y="62" width="40" height="30" rx="6" fill="#fff" opacity=".85"/><text x="24" y="130" font-size="13" fill="#fff" opacity=".9" letter-spacing="3">•••• •••• •••• 2026</text><text x="24" y="160" font-size="17" font-weight="700" fill="#fff">'+name+'</text></svg>';
 }
-const BASE=[
-  ["Carte Savane","#3b82c4","#0f2540","sun",5000],
-  ["Carte Baobab","#0e8a8a","#073b4c","waves",10000],
-  ["Carte Sahel","#5b6b82","#1f2a3c","stripes",25000],
-  ["Carte Fleuve","#7a4ea3","#2d1b4e","diamonds",50000],
-  ["Carte Cacao","#b45f3c","#4a2312","dots",100000]
+const CARTES=[
+  ["Carte Savane","#3b82c4","#0f2540","sun",5000,"Hypothèse d’exercice : +2 % par an · risque faible"],
+  ["Carte Baobab","#0e8a8a","#073b4c","waves",10000,"Hypothèse d’exercice : +3 % par an · risque faible à moyen"],
+  ["Carte Sahel","#5b6b82","#1f2a3c","stripes",25000,"Hypothèse d’exercice : +5 % par an · risque moyen"],
+  ["Carte Fleuve","#7a4ea3","#2d1b4e","diamonds",50000,"Hypothèse d’exercice : +8 % par an · risque élevé, perte possible"],
+  ["Carte Cacao","#b45f3c","#4a2312","dots",100000,"Hypothèse d’exercice : +12 % par an · risque très élevé, perte possible"]
 ];
-const VIP=[
-  ["Carte Or Royal","#c9a227","#6b4f00","crown",100000],
-  ["Carte Diamant","#7aa7e0","#1b2a6b","rings",200000],
-  ["Carte Émeraude","#2e9e7a","#0b3d33","triangles",350000],
-  ["Carte Saphir","#5b3fb5","#14123f","stars",500000],
-  ["Carte Platine","#aab4c0","#2b3440","grid",1000000]
-];
-function renderCards(id,list,off){
-  $(id).innerHTML=list.map((c,i)=>'<div class="pc">'+art(c[1],c[2],c[3],c[0],off+i)+'<div class="pr"><span>'+c[0]+'</span><b>'+c[4].toLocaleString("fr-FR")+' FCFA</b></div></div>').join("");
+function renderCards(id,list){
+  $(id).innerHTML=list.map((c,i)=>'<div class="pc">'+art(c[1],c[2],c[3],c[0],i)+'<div class="pr"><span>'+c[0]+'</span><b>'+c[4].toLocaleString("fr-FR")+' FCFA</b></div><div class="scn">'+c[5]+'</div></div>').join("");
 }
-renderCards("listBase",BASE,0);
-renderCards("listVip",VIP,10);
+renderCards("listBase",CARTES);
+
+/* Simulateur en FCFA */
+const RATES=[2,3,5,8,12];
+const F=n=>Math.round(n).toLocaleString("fr-FR")+" FCFA";
+const sc=$("sCard");
+sc.appendChild(new Option("— Choisir une carte —",""));
+CARTES.forEach((c,i)=>sc.appendChild(new Option(c[0]+" ("+F(c[4])+")",String(i))));
+sc.onchange=()=>{if(sc.value==="")return;const i=+sc.value;$("sC").value=CARTES[i][4];$("sT").value=RATES[i]};
+function rows(box,list){
+  box.textContent="";
+  list.forEach(r=>{
+    if(r[0]==="!"){const w=document.createElement("div");w.className="warn";w.textContent=r[1];box.appendChild(w);return}
+    const d=document.createElement("div");d.className="arow";
+    const a=document.createElement("span");a.textContent=r[0];
+    const b=document.createElement("b");b.textContent=r[1];
+    d.appendChild(a);d.appendChild(b);box.appendChild(d);
+  });
+}
+$("sGo").onclick=()=>{
+  const C=parseFloat($("sC").value),t=parseFloat($("sT").value)/100,n=parseFloat($("sN").value),type=$("sType").value;
+  if(!(C>0)||!(t>=0)||!(n>0)){rows($("sOut"),[["!","Entre des valeurs valides (capital et durée positifs)."]]);return}
+  const V=type==="simple"?C*(1+t*n):C*Math.pow(1+t,n);
+  const out=[["Capital",F(C)],["Intérêts",F(V-C)],["Valeur finale",F(V)],["Rendement total",((V-C)/C*100).toFixed(1).replace(".",",")+" %"]];
+  if(t>0.5)out.push(["!","Un taux supérieur à 50 % par an est irréaliste pour un placement réel."]);
+  out.push(["!","Hypothèse d’exercice : un vrai placement comporte un risque de perte et aucun gain n’est garanti."]);
+  rows($("sOut"),out);
+};
+$("oGo").onclick=()=>{
+  const M=parseFloat($("oM").value),R=parseFloat($("oR").value),h=parseFloat($("oH").value);
+  if(!(M>0)||!(R>=0)||!(h>0)){rows($("oOut"),[["!","Entre des valeurs valides."]]);return}
+  const g=R-M,r=g/M*100,an=r*8760/h;
+  const out=[["Gain annoncé",F(g)],["Rendement",r.toFixed(0).replace(/\B(?=(\d{3})+(?!\d))/g," ")+" % en "+h+" h"],["Même rythme sur 1 an",Math.round(an).toLocaleString("fr-FR")+" %"]];
+  out.push(["!",r>=50?"⚠️ Signal d’arnaque : un tel rendement en si peu de temps n’existe pas dans l’économie réelle.":"Rendement plus plausible, mais vérifie toujours le risque et la source de l’offre."]);
+  rows($("oOut"),out);
+};
+
+/* Quiz d'économie (points fictifs, pas d'argent) */
+const QZ=[
+  ["Qu’est-ce que l’inflation ?",["Une hausse générale et durable des prix","Une baisse des impôts","Une augmentation des salaires uniquement"],0],
+  ["Une offre promet 1 000 % de gain en une heure. C’est probablement :",["Un placement très sûr","Une arnaque","Un produit de banque"],1],
+  ["Diversifier ses placements permet de :",["Gagner à coup sûr","Réduire le risque","Payer moins d’impôts"],1],
+  ["Le rendement d’un placement, c’est :",["Le gain par rapport au capital investi","Le prix de la carte bancaire","Le nombre de clients"],0],
+  ["Un bilan comptable montre :",["Les ventes du mois seulement","Ce que l’entreprise possède et ce qu’elle doit","Le salaire du directeur"],1]
+];
+let qi=0,run=0,pts=0;
+try{pts=parseInt(localStorage.getItem("pts"),10)||0}catch(e){}
+function paintPts(){$("pts").textContent=pts}
+function showQ(){
+  const box=$("qBox");box.textContent="";
+  if(qi>=QZ.length){
+    const t=document.createElement("div");t.className="big";t.textContent=run+" / "+QZ.length*10;box.appendChild(t);
+    const m=document.createElement("p");m.textContent="Quiz terminé. Total de tes points : "+pts+".";box.appendChild(m);
+    const r=document.createElement("button");r.className="btn green";r.style.maxWidth="none";r.textContent="Rejouer";r.onclick=()=>{qi=0;run=0;showQ()};box.appendChild(r);
+    return;
+  }
+  const q=QZ[qi];
+  const h=document.createElement("div");h.className="hello";h.textContent="Question "+(qi+1)+" / "+QZ.length;box.appendChild(h);
+  const t=document.createElement("p");t.style.cssText="font-weight:700;font-size:17px;margin:6px 0 10px";t.textContent=q[0];box.appendChild(t);
+  const fb=document.createElement("p");fb.className="sub";
+  const btns=q[1].map((o,i)=>{
+    const b=document.createElement("button");b.className="opt";b.textContent=o;
+    b.onclick=()=>{
+      btns.forEach((x,j)=>{x.disabled=true;if(j===q[2])x.classList.add("ok")});
+      if(i===q[2]){run+=10;pts+=10;try{localStorage.setItem("pts",String(pts))}catch(e){}fb.textContent="Bonne réponse ! +10 points";}
+      else{b.classList.add("ko");fb.textContent="Mauvaise réponse. La bonne réponse est en vert.";}
+      const n=document.createElement("button");n.className="btn green";n.style.maxWidth="none";n.textContent=qi+1>=QZ.length?"Voir le résultat":"Question suivante";
+      n.onclick=()=>{qi++;showQ()};box.appendChild(n);
+    };
+    box.appendChild(b);return b;
+  });
+  box.appendChild(fb);
+}
+$("goQuiz").onclick=()=>view("quiz");
 
 /* Administration : nombre d'utilisateurs (réservé à l'administrateur par les règles Firebase) */
 async function loadAdmin(){
