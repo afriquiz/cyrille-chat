@@ -24,8 +24,8 @@ body{background:var(--bg);color:var(--txt);font:16px/1.4 system-ui,-apple-system
 .form h2{margin:6px 0 4px;color:var(--g1)}
 .form p{margin:0 0 14px;color:var(--sub)}
 label{display:block;font-weight:600;font-size:14px;margin:12px 0 4px}
-input,select{width:100%;padding:13px 14px;font-size:16px;border:1.5px solid #c9d3e0;border-radius:12px;background:#fff;color:var(--txt);outline:none}
-input:focus,select:focus{border-color:var(--g2)}
+input,select,textarea{width:100%;padding:13px 14px;font-size:16px;border:1.5px solid #c9d3e0;border-radius:12px;background:#fff;color:var(--txt);outline:none}
+input:focus,select:focus,textarea:focus{border-color:var(--g2)}
 .two{display:flex;gap:10px}.two>div{flex:1;min-width:0}
 .err{color:var(--err);min-height:22px;font-size:14px;margin-top:10px}
 .lnk{background:none;border:0;color:var(--g2);font-size:15px;text-decoration:underline;margin-top:12px;cursor:pointer}
@@ -79,6 +79,12 @@ ul.inf{margin:8px 0 0;padding-left:18px}ul.inf li{margin:6px 0}
 .gcard .ge{font-size:28px}
 .gcard .gt2{font-weight:800;color:var(--g1);margin-top:4px}
 .gcard .gs{font-size:12px;color:var(--sub);margin-top:2px}
+textarea{resize:vertical;font-family:inherit}
+.stars{display:flex;gap:6px;margin:4px 0 2px}
+.stars button{background:#e6eefb;color:#8aa0bf;border:0;border-radius:10px;width:44px;height:44px;font-size:22px;cursor:pointer}
+.stars button.on{background:var(--g2);color:#fff}
+.avis{border-bottom:1px solid var(--line);padding:10px 0}
+.avis small{color:var(--sub)}
 .arow{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line)}
 .arow b{color:var(--g1)}
 .hide{display:none!important}
@@ -141,6 +147,7 @@ ul.inf{margin:8px 0 0;padding-left:18px}ul.inf li{margin:6px 0}
     <button data-v="simu">🧮 Simulateur en FCFA</button>
     <button data-v="retrait">💸 Retrait</button>
     <button data-v="histo">🧾 Historique du retrait</button>
+    <button data-v="avis">💬 Donner mon avis</button>
     <button data-v="admin" id="admBtn" class="hide">🛡️ Administration</button>
   </nav>
   <main>
@@ -242,6 +249,22 @@ ul.inf{margin:8px 0 0;padding-left:18px}ul.inf li{margin:6px 0}
       <div class="card" id="gBox"></div>
     </section>
 
+    <section id="v-avis" class="hide">
+      <h2 class="vt">Donner mon avis</h2>
+      <p class="sub">Ton avis aide le groupe à améliorer le projet. Il est lu uniquement par l’administrateur.</p>
+      <div class="card">
+        <label for="aSujet">Sujet</label>
+        <select id="aSujet"></select>
+        <label>Note</label>
+        <div class="stars" id="aStars"></div>
+        <label for="aTexte">Ton avis</label>
+        <textarea id="aTexte" rows="5" maxlength="500" placeholder="Ce que tu penses du travail, ce qu’on peut améliorer…"></textarea>
+        <div class="err" id="aErr"></div>
+        <button class="btn green" id="aSend" style="max-width:none">Envoyer à l’administrateur</button>
+        <div class="warn">Ne partage jamais de mot de passe, de code reçu ou d’argent dans un avis. Ce site est un exercice : aucun paiement n’est demandé.</div>
+      </div>
+    </section>
+
     <section id="v-retrait" class="hide">
       <h2 class="vt">Retrait</h2>
       <div class="card">
@@ -263,6 +286,7 @@ ul.inf{margin:8px 0 0;padding-left:18px}ul.inf li{margin:6px 0}
         <div id="admBox"></div>
         <button class="btn green" id="admRef" style="max-width:none;margin-top:14px">Actualiser</button>
       </div>
+      <div class="card" style="margin-top:14px"><h3 class="gt" style="margin-top:0">Avis reçus</h3><div id="admAvis">…</div></div>
     </section>
   </main>
 </div>
@@ -270,7 +294,7 @@ ul.inf{margin:8px 0 0;padding-left:18px}ul.inf li{margin:6px 0}
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {getAuth,createUserWithEmailAndPassword,signInWithEmailAndPassword,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import {getFirestore,doc,setDoc,getDoc,serverTimestamp,collection,query,where,getCountFromServer} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import {getFirestore,doc,setDoc,getDoc,serverTimestamp,collection,query,where,getCountFromServer,addDoc,getDocs,orderBy,limit} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyAEFX47mtF62nMD0gnNS2UGu7jae7l6oT4",
@@ -324,7 +348,9 @@ function paintSolde(){
 }
 $("eye").onclick=()=>{cache=!cache;try{localStorage.setItem("soldeCache",cache?"1":"0")}catch(e){}paintSolde()};
 
+let prof=null;
 function showHome(d){
+  prof=d;
   $("hNom").textContent=(d.prenom||"")+" "+(d.nom||"").toUpperCase();
   $("hPays").textContent=flag(d.pays)+" "+(d.pays||"");
   solde=Number(d.solde)||0;paintSolde();show("home");view("home");
@@ -333,7 +359,7 @@ function showHome(d){
 }
 
 /* Menu et pages */
-const VUES=["home","infos","cartes","simu","game","retrait","histo","admin"];
+const VUES=["home","infos","cartes","simu","game","retrait","histo","avis","admin"];
 function openMenu(){$("drawer").classList.add("open");$("ov").classList.remove("hide")}
 function closeMenu(){$("drawer").classList.remove("open");$("ov").classList.add("hide")}
 function view(v){VUES.forEach(x=>$("v-"+x).classList.toggle("hide",x!==v));closeMenu();window.scrollTo(0,0);if(v==="admin")loadAdmin();if(v==="home")paintPts()}
@@ -367,7 +393,8 @@ const CARTES=[
   ["Carte Cacao","#b45f3c","#4a2312","dots",100000,"Hypothèse d’exercice : +12 % par an · risque très élevé, perte possible"]
 ];
 function renderCards(id,list){
-  $(id).innerHTML=list.map((c,i)=>'<div class="pc">'+art(c[1],c[2],c[3],c[0],i)+'<div class="pr"><span>'+c[0]+'</span><b>'+c[4].toLocaleString("fr-FR")+' FCFA</b></div><div class="scn">'+c[5]+'</div></div>').join("");
+  $(id).innerHTML=list.map((c,i)=>'<div class="pc">'+art(c[1],c[2],c[3],c[0],i)+'<div class="pr"><span>'+c[0]+'</span><b>'+c[4].toLocaleString("fr-FR")+' FCFA</b></div><div class="scn">'+c[5]+'</div><div style="padding:0 16px 16px"><button class="btn green" data-card="'+i+'" style="max-width:none;margin:0">💬 Donner mon avis sur cette carte</button></div></div>').join("");
+  $(id).querySelectorAll("[data-card]").forEach(b=>b.onclick=()=>openAvis(list[+b.dataset.card][0]));
 }
 renderCards("listBase",CARTES);
 
@@ -578,6 +605,7 @@ G.portefeuille=box=>{
 
 /* Administration : nombre d'utilisateurs (réservé à l'administrateur par les règles Firebase) */
 async function loadAdmin(){
+  loadAvis();
   const box=$("admBox");
   box.textContent="Chargement…";
   try{
@@ -595,6 +623,52 @@ async function loadAdmin(){
   }catch(e){box.textContent="Impossible de charger. Vérifie que les règles Firebase sont publiées.";$("admTotal").textContent="–"}
 }
 $("admRef").onclick=loadAdmin;
+
+/* Avis des camarades (envoi à l'administrateur uniquement) */
+const SUJETS=["Le projet en général"].concat(CARTES.map(c=>c[0]),["Simulateur en FCFA","Les jeux"]);
+SUJETS.forEach(x=>$("aSujet").appendChild(new Option(x,x)));
+let note=0;
+const starBtns=[1,2,3,4,5].map(n=>{
+  const b=document.createElement("button");b.type="button";b.textContent="★";b.setAttribute("aria-label",n+" sur 5");
+  b.onclick=()=>{note=n;starBtns.forEach((x,i)=>x.classList.toggle("on",i<n))};
+  $("aStars").appendChild(b);return b;
+});
+function openAvis(sujet){
+  $("aSujet").value=sujet||"Le projet en général";
+  $("aErr").textContent="";
+  view("avis");
+}
+$("aSend").onclick=async()=>{
+  const texte=$("aTexte").value.trim(),err=$("aErr");
+  err.style.color="";err.textContent="";
+  if(!note){err.textContent="Choisis une note de 1 à 5.";return}
+  if(!texte){err.textContent="Écris ton avis.";return}
+  if(!auth.currentUser||!prof){err.textContent="Connecte-toi d’abord.";return}
+  $("aSend").disabled=true;
+  try{
+    await addDoc(collection(db,"avis"),{uid:auth.currentUser.uid,nom:prof.nom||"",prenom:prof.prenom||"",sujet:$("aSujet").value,note:note,texte:texte,createdAt:serverTimestamp()});
+    $("aTexte").value="";note=0;starBtns.forEach(x=>x.classList.remove("on"));
+    err.style.color="#2e7d32";err.textContent="Merci ! Ton avis a été envoyé.";
+  }catch(e){err.textContent="Envoi impossible. Réessaie."}
+  $("aSend").disabled=false;
+};
+async function loadAvis(){
+  const box=$("admAvis");
+  try{
+    const snap=await getDocs(query(collection(db,"avis"),orderBy("createdAt","desc"),limit(50)));
+    box.textContent="";
+    if(snap.empty){box.textContent="Aucun avis pour le moment.";return}
+    snap.forEach(d=>{
+      const a=d.data(),it=document.createElement("div");it.className="avis";
+      const t=document.createElement("div");
+      const b=document.createElement("b");b.textContent=(a.prenom||"")+" "+(a.nom||"");
+      t.appendChild(b);t.appendChild(document.createTextNode(" · "+"★".repeat(a.note||0)+"☆".repeat(5-(a.note||0))));
+      const sj=document.createElement("small");sj.textContent=a.sujet||"";
+      const tx=document.createElement("div");tx.textContent=a.texte||"";
+      it.appendChild(t);it.appendChild(sj);it.appendChild(tx);box.appendChild(it);
+    });
+  }catch(e){box.textContent="Impossible de charger les avis. Vérifie les règles Firebase."}
+}
 
 /* Inscription */
 let busy=false;
